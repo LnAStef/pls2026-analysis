@@ -1,0 +1,76 @@
+# Week 11 — build the container image, and run the analysis inside it.
+#
+# Copy to .github/workflows/build-image.yml in your repository.
+#
+# Nothing to install on your laptop: GitHub's machines have a container runtime, so this builds
+# your Dockerfile, publishes the image, runs your pipeline inside it, and prints a checksum of the
+# results so you can compare them with the run on your own machine.
+name: image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write          # required to publish to ghcr.io
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      # --- build the image from your Dockerfile, and publish it under your repository ---
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha                       # a tag that names the commit — never :latest
+            type=ref,event=branch
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}    # publish from main, only build on a PR
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          load: ${{ github.event_name != 'push' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # --- run YOUR pipeline inside the image it just built ---
+      - name: The image runs, and prints its usage
+        run: docker run --rm $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) --help
+
+      - name: Run the reference analysis inside the container
+        run: |
+          mkdir -p results
+          docker run --rm \
+            -v "$PWD/data:/data:ro" \
+            -v "$PWD/results:/results" \
+            -e OMP_NUM_THREADS=1 \
+            $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) \
+            --data-dir /data/raw --out-dir /results
+
+      # --- the number you compare with your laptop ---
+      - name: Checksum the results
+        run: |
+          echo "### Results produced inside the container" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          find results -type f | sort | xargs sha256sum | tee -a $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: results-from-container
+          path: results/
