@@ -34,8 +34,9 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository }}
+          # a tag that names the commit — never :latest
           tags: |
-            type=sha                       # a tag that names the commit — never :latest
+            type=sha                      
             type=ref,event=branch
 
       - uses: docker/build-push-action@v7
