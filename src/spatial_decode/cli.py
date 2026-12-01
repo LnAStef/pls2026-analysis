@@ -14,6 +14,7 @@ Files written to --out-dir:
     predicted_domains_unsmoothed.csv    bin_id, domain   (no smoothing, for comparison)
     scores.json                         RMSE, Jensen-Shannon divergence, ARI (Data Contract §5)
     run_metadata.json                   provenance: commit, config, seed, bin size, inputs
+    results_overview.png                maps of cell-type fractions and predicted domains
 
 Inference (`run_analysis`) never reads ground_truth/; only the scoring step does.
 """
@@ -28,6 +29,7 @@ import pandas as pd
 
 from spatial_decode.config import load_config
 from spatial_decode.pipeline import run_analysis
+from spatial_decode.plotting import plot_results, save_figure
 from spatial_decode.provenance import require_clean_manifest, stamp
 from spatial_decode.scoring import score, score_domains
 
@@ -155,6 +157,15 @@ def main(argv=None):
     (out_dir / "run_metadata.json").write_text(
         json.dumps(run_metadata, indent=2, default=str) + "\n"
     )
+
+    figure = plot_results(
+        result["predicted_composition"],
+        result["predicted_domains"],
+        result["predicted_domains_unsmoothed"],
+        scores,
+        bin_size_um=config["bin_size_um"],
+    )
+    save_figure(figure, out_dir / "results_overview.png")
 
     print(f"Wrote outputs to {out_dir}/")
     for name, value in scores.items():

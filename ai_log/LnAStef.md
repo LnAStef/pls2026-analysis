@@ -85,3 +85,27 @@
   pipeline.py does not call it yet
 
 ---
+
+
+## 2026-12-01 — results figure: plotting module and cli.py hook
+
+- **Prompt / question:** "add a visualization, a PNG of the results, at the end
+  of the pipeline; show the scores and handle empty (NaN) bins; make it easier
+  to understand"
+- **What it produced:** plotting.py (one map per cell type, domains smoothed and
+  unsmoothed with matching colours, micrometre axes, a "how to read this figure"
+  panel, scores in the title), tests, and edits to cli.py
+- **How I checked it:** 10 tests plus doctests; ran the pipeline and looked at the
+  figure; ran the "no globals read inside functions" checker on every function;
+  a test confirms an empty bin in the last corner keeps the grid size
+- **What was wrong:**
+  1. the first version read module-level constants inside functions, which breaks
+     the Week 4 rule; I moved them into the functions
+  2. a matplotlib deprecation warning (`set_bad`); replaced it
+  3. ruff B905 (`zip()` without `strict=`) in my test file, because the AI tested
+     with looser lint rules than the project's; fixed with `strict=True`
+  4. the first figure was hard to read for someone new: no scale, different
+     colours for the same region in the two domain maps, and unexplained scores
+- **Decision:** accepted; the PNG goes to results/, which is not committed
+
+---
