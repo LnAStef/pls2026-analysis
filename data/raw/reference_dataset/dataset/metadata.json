@@ -1,0 +1,26 @@
+{
+  "contract_version": "1.0",
+  "square_size_um": 2.0,
+  "grid": {
+    "n_rows": 160,
+    "n_cols": 160
+  },
+  "field_um": {
+    "width": 320.0,
+    "height": 320.0
+  },
+  "n_squares": 25600,
+  "n_genes": 100,
+  "cell_types": [
+    "A",
+    "B",
+    "C"
+  ],
+  "created_utc": "2026-07-26T00:00:00Z",
+  "generator": {
+    "name": "course-reference-generator",
+    "version": "1.1",
+    "git_commit": "not-applicable-shipped-with-course"
+  },
+  "random_seed": 20260726
+}
