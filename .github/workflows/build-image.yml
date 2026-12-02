@@ -50,10 +50,10 @@ jobs:
           cache-to: type=gha,mode=max
 
       # --- run YOUR pipeline inside the image it just built ---
-     - name: The image runs, and prints its usage
+      - name: The image runs, and prints its usage
          run: docker run --rm $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) --help
 
-       - name: Run the reference analysis inside the container
+      - name: Run the reference analysis inside the container
          run: |
            mkdir -p results nodata/raw
            touch nodata/raw_manifest.sha256
