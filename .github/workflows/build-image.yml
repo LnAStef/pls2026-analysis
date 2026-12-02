@@ -55,13 +55,14 @@ jobs:
 
       - name: Run the reference analysis inside the container
         run: |
-          mkdir -p results
+          mkdir -p results nodata/raw
+          touch nodata/raw_manifest.sha256
           docker run --rm \
-            -v "$PWD/data:/data:ro" \
+            -v "$PWD/nodata:/data:ro" \
             -v "$PWD/results:/results" \
             -e OMP_NUM_THREADS=1 \
             $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) \
-            --data-dir /data/raw --out-dir /results
+            --data-dir /data/raw --out-dir /results/ container
 
       # --- the number you compare with your laptop ---
       - name: Checksum the results
