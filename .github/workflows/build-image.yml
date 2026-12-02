@@ -49,7 +49,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-       --- run YOUR pipeline inside the image it just built ---
+      # --- run YOUR pipeline inside the image it just built ---
      - name: The image runs, and prints its usage
          run: docker run --rm $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) --help
 
