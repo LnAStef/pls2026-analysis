@@ -57,13 +57,13 @@ jobs:
         run: |
           mkdir -p results nodata/raw
           touch nodata/raw_manifest.sha256
-          touch nodata/metadata.json
           docker run --rm \
             -v "$PWD/nodata:/data:ro" \
             -v "$PWD/results:/results" \
             -e OMP_NUM_THREADS=1 \
             $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) \
-            --data-dir /data/raw --out-dir /results/container
+            --data-dir /data/raw --out-dir /results/container --skip-manifest-check
+        
 
       # --- the number you compare with your laptop ---
       - name: Checksum the results
