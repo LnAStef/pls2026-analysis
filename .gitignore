@@ -27,6 +27,7 @@ envs/
 results/
 outputs/
 data/*
+!data/raw/reference_dataset
 !data/raw_manifest.sha256
 *.h5ad
 
