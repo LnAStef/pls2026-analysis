@@ -26,6 +26,8 @@ envs/
 # too, since git will not recurse into an ignored directory to honor a nested negation.
 results/
 outputs/
+data/*
+!data/raw/reference_dataset
 !data/raw_manifest.sha256
 *.h5ad
 
