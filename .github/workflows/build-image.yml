@@ -60,7 +60,7 @@ jobs:
             -v "$PWD/results:/results" \
             -e OMP_NUM_THREADS=1 \
             $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) \
-            --data-dir /data/raw --out-dir /results/container
+            --data-dir /data/raw/reference_dataset/dataset --out-dir /results/container
 
       # --- the number you compare with your laptop ---
       - name: Checksum the results
