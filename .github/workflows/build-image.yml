@@ -49,20 +49,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # --- run YOUR pipeline inside the image it just built ---
-      - name: The image runs, and prints its usage
-        run: docker run --rm $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) --help
+       --- run YOUR pipeline inside the image it just built ---
+     - name: The image runs, and prints its usage
+         run: docker run --rm $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) --help
 
-      - name: Run the reference analysis inside the container
-        run: |
-          mkdir -p results nodata/raw
-          touch nodata/raw_manifest.sha256
-          docker run --rm \
-            -v "$PWD/nodata:/data:ro" \
-            -v "$PWD/results:/results" \
-            -e OMP_NUM_THREADS=1 \
-            $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) \
-            --data-dir /data/raw --out-dir /results/container --skip-manifest-check
+       - name: Run the reference analysis inside the container
+         run: |
+           mkdir -p results nodata/raw
+           touch nodata/raw_manifest.sha256
+           docker run --rm \
+             -v "$PWD/nodata:/data:ro" \
+             -v "$PWD/results:/results" \
+             -e OMP_NUM_THREADS=1 \
+             $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) \
+             --data-dir /data/raw --out-dir /results/container --skip-manifest-check
         
 
       # --- the number you compare with your laptop ---
