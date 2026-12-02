@@ -178,3 +178,19 @@ def load_reference_counts(path_ref_counts):
 - **Decision:** I changed this line >>> S.loc["Gene1", "A"] to >>> float(S.loc["Gene1", "A"]) and accepted the two proposed doctests. 
 
 
+## Week11: 01.12.2026 - Set up the build workflow and write Dockerfile
+
+- **Prompt (duck.ai):** I handed in the code from build-image.yml, the Dockerfile and the the error message that arised.
+  1. Error message: build-and-run Unknown tag type attribute: sha # a tag that names the commit — never :latest
+  2. Own words: It couldn't find the run.py 
+  3. Run mkdir -p results
+      error: no metadata.json in /data/raw. Put the dataset there (see README, 'Getting the data') or pass --data-dir.
+      ERROR conda.cli.main_run:execute(125): `conda run python scripts/run_analysis.py --data-dir /data/raw --out-dir /results` failed. (See           above for error)
+Error: Process completed with exit code 1.
+- **What it produced:**
+  1. It told me that the error message came from a comment in build-image.yml, and that within a multi-line tag: |-block, GitHub Actions treats        # a tag... not as a YAML comment, but as part of the tag expression.
+  2. It helped me change the Dockerfile, so that it accessed scripts/run_analysis.py and not run.py
+  3. It told be that it can only access data on the repository. 
+- **Check:** I changed the proposed parts and then it passed the checks. (Error 1 and 2). Error 3 isn't resolved yet. 
+- **What was wrong:** See above. 
+- **Decision:** Keep the proposed changes.
