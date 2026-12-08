@@ -1,34 +1,65 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Wed Oct  7 09:55:50 2026
+"""Generate a SHA-256 manifest for the reference dataset."""
 
-@author: vera
-"""
+import argparse
+from pathlib import Path
 
-import hashlib
-# from pathlib import path
+from spatial_decode.provenance import manifest, write_manifest
 
-def manifest(root):
 
-    result = {}
-    
-    for path in root.rglob("*"):
-        if path.is_file():
-            relative_path = path.relative_to(root)
-            file_bytes = path.read_bytes()
-            digest = hashlib.sha256(file_bytes).hexdigest()
-            result[str(relative_path)] = digest
-    
-    return result
+REPO_ROOT = Path(__file__).resolve().parent
 
-MANIFEST = '/Users/vera/Desktop/unibas/modules/programming for life sciences/pls2026-analysis'/'data'/'raw_manifest.sha256'
-RAW = '/Users/vera/Desktop/unibas/modules/programming for life sciences/pls2026-analysis/reference_dataset'
+DEFAULT_RAW = REPO_ROOT / "data" / "raw" / "reference_dataset"
 
-def write_manifest(m, path):
-    
-    path.write_text("".join(f"{h}  {name}\n" for name, h in sorted(m.items())))
+DEFAULT_MANIFEST = REPO_ROOT / "data" / "raw_manifest.sha256"
 
-write_manifest(manifest(RAW), MANIFEST)
-print(MANIFEST.read_text())
-print("size on disk:", MANIFEST.stat().st_size, "bytes")
+
+def main(argv=None):
+    """Generate a manifest from an explicitly selected directory."""
+    parser = argparse.ArgumentParser(description=__doc__)
+
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=DEFAULT_RAW,
+        help="Directory containing the reference dataset.",
+    )
+
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_MANIFEST,
+        help="Destination of the checksum manifest.",
+    )
+
+    args = parser.parse_args(argv)
+
+    root = args.root.expanduser().resolve()
+    output = args.output.expanduser().resolve()
+
+    if not root.is_dir():
+        parser.error(f"Dataset directory does not exist: {root}")
+
+    if output.is_relative_to(root):
+        parser.error("Manifest must be written outside the input directory")
+
+    if output.exists():
+        parser.error(
+            f"Manifest already exists: {output}. "
+            "Choose a new output path to avoid overwriting it."
+        )
+
+    fingerprints = manifest(root)
+
+    if not fingerprints:
+        parser.error(f"No input files found in {root}")
+
+    write_manifest(fingerprints, output)
+
+    print(f"Manifest written to: {output}")
+    print(f"Files fingerprinted: {len(fingerprints)}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
