@@ -182,6 +182,15 @@ rights, and on macOS or Windows it runs a Linux virtual machine.
 <`podman` takes the same arguments. The two `-v` options are what give the container your data and
 somewhere to write; without them it can see neither.>
 
+### Automated testing without external data
+
+The raw reference dataset is deliberately excluded from version control and container images. Only its documentation, expected scores and SHA-256 manifest are retained in the repository.
+
+Routine continuous integration does not require the external reference dataset. A deterministic, contract-conforming synthetic dataset is generated using `spatial_decode.smoke_data`, which is shared between the CLI regression tests and the container smoke test.
+
+The container workflow verifies input integrity, executes the complete analysis and checks that all six documented output files are generated.
+
+Tests requiring the full reference dataset are explicitly skipped when it is unavailable. Scientific benchmarking against the reference dataset requires obtaining the original course data and placing it in `data/raw/reference_dataset/dataset/`
 ## Run the whole pipeline *(Week 12)*
 
 ```bash

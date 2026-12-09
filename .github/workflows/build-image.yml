@@ -52,17 +52,49 @@ jobs:
       - name: The image runs, and prints its usage
         run: docker run --rm $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) --help
 
-      - name: Run the reference analysis inside the container
+      
+      - name: Generate synthetic smoke-test dataset
+        run: |
+          mkdir -p "$RUNNER_TEMP/spatial-decode-smoke"
+
+          IMAGE=$(echo "${{ steps.meta.outputs.tags }}" | head -n 1)
+
+          docker run --rm \
+            --entrypoint conda \
+            -v "$RUNNER_TEMP/spatial-decode-smoke:/smoke" \
+            "$IMAGE" \
+            run --no-capture-output -n pls2026 \
+            python -m spatial_decode.smoke_data \
+            --out-dir /smoke
+
+      - name: Run synthetic analysis inside the container
         run: |
           mkdir -p results
+
+          IMAGE=$(echo "${{ steps.meta.outputs.tags }}" | head -n 1)
+
           docker run --rm \
-            -v "$PWD/data:/data:ro" \
+            -v "$RUNNER_TEMP/spatial-decode-smoke:/smoke:ro" \
             -v "$PWD/results:/results" \
             -e OMP_NUM_THREADS=1 \
-            $(echo "${{ steps.meta.outputs.tags }}" | head -n 1) \
-            --data-dir /data/raw/reference_dataset/dataset \
-            --manifest /data/raw_manifest.sha256 \
+            -e OPENBLAS_NUM_THREADS=1 \
+            -e MPLBACKEND=Agg \
+            "$IMAGE" \
+            --config /smoke/config.yaml \
+            --data-dir /smoke/raw/tiny_dataset \
+            --manifest /smoke/raw_manifest.sha256 \
             --out-dir /results/container
+
+          for file in \
+            predicted_composition.csv \
+            predicted_domains.csv \
+            predicted_domains_unsmoothed.csv \
+            scores.json \
+            run_metadata.json \
+            results_overview.png
+          do
+            test -s "results/container/$file"
+          done
 
       # --- the number you compare with your laptop ---
       - name: Checksum the results
