@@ -25,7 +25,7 @@ def manifest(root):
     """
     root = Path(root)
     return {
-        str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
+        path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in root.rglob("*")
         if path.is_file() and not _is_ignored(path)
     }
