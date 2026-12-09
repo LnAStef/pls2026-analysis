@@ -20,7 +20,7 @@ process ANALYZE {
 
     script:
     """
-    python /scripts/run_analysis.py \\
+    python run.py \\
         --data-dir ${dataset} \\
         --bin-size ${bin_size} \\
         --out-dir . \\
