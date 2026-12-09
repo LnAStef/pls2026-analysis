@@ -59,3 +59,6 @@ golden.json
 # Note on what is NOT here: run_metadata.json is deliberately not ignored on its own, because it
 # lives inside results/, which is. If you write it anywhere else, it is a generated file and belongs
 # with the results — not in git.
+
+# Raw scientific inputs must remain local.
+data/raw/reference_dataset/dataset/
