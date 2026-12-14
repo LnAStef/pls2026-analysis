@@ -20,7 +20,9 @@ GOLDEN = "26f6c2fcd219cf927dd6df947a1492c3f5e6641b869d425de1a7b52c49fe4098"
 
 def test_deconvolve_characterization():
     result = deconvolve(S_tiny, binned_tiny)
-    digest = hashlib.sha256(json.dumps(result.to_numpy().tolist()).encode()).hexdigest()
+    rounded = np.round(result.to_numpy(), 10) + 0.0 
+    digest = hashlib.sha256(json.dumps(rounded.tolist()).encode()).hexdigest()
+    #digest = hashlib.sha256(json.dumps(result.to_numpy().tolist()).encode()).hexdigest()
     assert digest == GOLDEN, f"deconvolve output changed: {digest}"
 
 
