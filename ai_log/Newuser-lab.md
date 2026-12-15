@@ -194,3 +194,37 @@ Error: Process completed with exit code 1.
 - **Check:** I changed the proposed parts and then it passed the checks. (Error 1 and 2). Error 3 isn't resolved yet. 
 - **What was wrong:** See above. 
 - **Decision:** Keep the proposed changes.
+
+## Week14: 01.12.2026 - test_deconvolve failure
+
+- **Prompt (Claude):** I asked Claude to have a look at our repo and tell me why the test (CI) in pull resquest failed. 
+- **What it produced:** Claude said that the code is fine but the test hashed exact float values and that the output's last bits depend on which CPU-optimised linear algebra routines (OpenBLAS) get used, so that it depends on the CPU type (e.g. Intel AVX-512, AVX2 or AMD). He proposed to change tests/test_deconvolve.py to.
+
+# Golden hash of the output rounded to 10 decimals: committed, never change by accident
+GOLDEN = "4822098b61edbb3a61b416cfaa8f9c66268c16b63ee7d203e2151a885a825cea"
+
+def test_deconvolve_characterization():
+    result = deconvolve(S_tiny, binned_tiny)
+    rounded = np.round(result.to_numpy(), 10) + 0.0   # + 0.0 turns -0.0 into 0.0
+    digest = hashlib.sha256(json.dumps(rounded.tolist()).encode()).hexdigest()
+    assert digest == GOLDEN, f"deconvolve output changed: {digest}"
+- **Check:** The CI check then was successful. I will ask a colleague with another CPU type to re-run it. 
+- **What was wrong:** -
+- **Decision:** Keep the proposed version of test_deconvolve unless further tests speak against it.
+
+
+## Week14: 15.12.2026 - Fix nextflow workflow
+
+- **Prompt (Claude):** I feeded AI the task that we have to do, the READmes, the .nf files and the url to the repo. Then I asked if he can guide me what to do, why and how to test it.
+- **What it produced:** params.outdir was only defined in main.nf. Nextflow reads nextflow.config before main.nf, so the report/timeline/trace lines point at something that doesn't exist yet. Recent Nextflow versions stop right away with Unknown config attribute report.params.outdir. This is the most likely cause of your error. Fix: params.outdir = 'results' now sits at the top of nextflow.config.
+process.conda = "$projectDir/../environment.yml". The skeleton expected main.nf to live in a nextflow/ subfolder. In your repo it's at the root, so this path points outside the repo. Fix: each process now names its own env file (envs/analyze.yml, envs/simulate.yml). COLLECT only uses the shell, so it needs no env.
+python scripts/run_analysis.py in ANALYZE. Each task runs in its own empty folder, so that file isn't there. Under -profile conda your package isn't installed either. Fix: the script now calls the installed spatial-decode command. envs/analyze.yml installs your package from GitHub with pip.
+Your CLI had no --bin-size or --scores-file. It only wrote scores.json, so ANALYZE would fail with "unrecognized arguments". Fix: I added both options to cli.py. The CSV has one row with dataset, dataset_seed, bin_size_um, method plus all the scores. I also added tests for them.
+Files the task used without declaring them. The task read config/default.yaml without declaring it, and the manifest check would fail on a partner's dataset. Fix: the config is now a declared input, which -resume needs to notice when it changes. I also added --skip-manifest-check.
+SIMULATE called python run.py. That file is in Sophie's repo, not yours. Her program also checks her raw data against her manifest before it runs. Fix: there's a new option, --datasets, that takes datasets her group already made. That's what the handout means by "analysis groups don't run SIMULATE". SIMULATE still works if you have her raw data (--sim_raw_data).
+Two smaller fixes:
+.gitignore: it had envs/ in it, which would have silently kept the new env files out of git. I changed that.
+COLLECT: the old version did the same job twice (once with awk, then again with head/tail). It now sorts the files so the table is always in the same order, checks that every header matches, and handles a last line without a newline.
+- **Check:** I pushed everything and run: nextflow run main.nf -profile conda --datasets '/path/to/datasets/dataset_*' --bin_sizes 8,16. I used the reference_dataset and the results weren't matching exactly the expected_scores.
+- **What was wrong:** I don't know yet. 
+- **Decision:** 

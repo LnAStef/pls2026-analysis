@@ -1,29 +1,34 @@
 /*
- * One analysis per (dataset, bin size). Analysis groups: replace the script block with your
- * own command. The output must be a one-row CSV with a header, so that COLLECT can stack them.
+ * One analysis per (dataset, bin size). Writes a one-row CSV with a header, so that COLLECT can
+ * stack them.
  *
- * The dataset arrives whole, reference/ included (Data Contract), so --data-dir is the only input
- * path this process needs. Writing the scores to a name the output: block can predict may mean
- * adding one option to your Week 10 command line -- here it is called --scores-file.
+ * A task runs in its own empty directory, so everything the command needs is either an installed
+ * command (spatial-decode, from the conda env or the image) or a declared input (the dataset and
+ * the config). `python scripts/run_analysis.py` and `config/default.yaml` would be paths to files
+ * that are not there.
  */
 
 process ANALYZE {
-    tag "seed=${seed} bin=${bin_size}"
+    tag "${dataset_id} bin=${bin_size}"
     container 'ghcr.io/lnastef/pls2026-analysis:sha-fd1a596'
-    publishDir "${params.outdir}/runs/seed${seed}_bin${bin_size}", mode: 'copy'
+    conda "${projectDir}/envs/analyze.yml"
+    publishDir { "${params.outdir}/runs/${dataset_id}_bin${bin_size}" }, mode: 'copy'
 
     input:
-    tuple val(seed), path(dataset), val(bin_size)
+    tuple val(dataset_id), path(dataset), val(bin_size)
+    path config
 
     output:
-    path "scores_seed${seed}_bin${bin_size}.csv"
+    path "scores_${dataset_id}_bin${bin_size}.csv"
 
     script:
     """
-    python run.py \\
+    spatial-decode \\
+        --config ${config} \\
         --data-dir ${dataset} \\
         --bin-size ${bin_size} \\
+        --skip-manifest-check \\
         --out-dir . \\
-        --scores-file scores_seed${seed}_bin${bin_size}.csv
+        --scores-file scores_${dataset_id}_bin${bin_size}.csv
     """
 }

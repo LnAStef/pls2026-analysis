@@ -6,7 +6,8 @@ import shutil
 import pandas as pd
 import pytest
 
-from spatial_decode.cli import main
+from spatial_decode.cli import _effective_config, main
+from spatial_decode.config import load_config
 from spatial_decode.smoke_data import generate_smoke_dataset
 
 OUTPUT_FILES = [
@@ -92,3 +93,36 @@ def test_missing_dataset_gives_a_clear_message(tmp_path):
         main(
             ["--data-dir", str(tmp_path / "nowhere"), "--out-dir", str(tmp_path / "r")]
         )
+
+
+def test_bin_size_and_scores_file_for_the_nextflow_sweep(tiny_run, tmp_path):
+    """--scores-file writes one header and one row, labelled with dataset and bin size."""
+    out_dir = tmp_path / "results"
+
+    assert (
+        main(
+            [
+                "--config", str(tiny_run["config"]),
+                "--data-dir", str(tiny_run["dataset"]),
+                "--out-dir", str(out_dir),
+                "--skip-manifest-check",
+                "--bin-size", "2",
+                "--scores-file", "scores_tiny_bin2.csv",
+            ]
+        )
+        == 0
+    )
+
+    table = pd.read_csv(out_dir / "scores_tiny_bin2.csv")
+    assert len(table) == 1
+    assert table.loc[0, "bin_size_um"] == 2
+    assert table.loc[0, "dataset"] == tiny_run["dataset"].name
+    assert {"rmse", "jensen_shannon_divergence", "ari", "ari_unsmoothed"} <= set(table.columns)
+
+
+def test_bin_size_overrides_the_config(tiny_run):
+    """The tiny dataset is too small for a second bin size, so check the override itself."""
+    effective = _effective_config(tiny_run["config"], 16)
+
+    assert load_config(effective)["bin_size_um"] == 16
+    assert _effective_config(tiny_run["config"], None) == tiny_run["config"]

@@ -1,0 +1,27 @@
+# Environment for the ANALYZE process under -profile conda.
+#
+# A Nextflow task runs in an empty directory, so our code has to be INSTALLED in the environment,
+# not just sitting in this repository. Two lists, two tools:
+#   - the upper entries are conda packages, found in conda-forge;
+#   - everything under `pip:` is handed to pip, which clones our repository and installs it,
+#     which also puts the `spatial-decode` command on PATH ([project.scripts] in pyproject.toml).
+#
+# pyproject.toml declares no dependencies, so the scientific stack is listed here explicitly.
+#
+# Nextflow builds this environment ONCE and caches it by the content of this file. Pushing new
+# code to the branch below does NOT rebuild it. Change the @ref (a tag or a commit hash is best)
+# whenever you want the pipeline to pick up new code — that changes the file, and so the cache key.
+name: pls2026-analyze
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - pandas
+  - matplotlib
+  - scikit-learn
+  - pyyaml
+  - pip
+  - pip:
+      - "git+https://github.com/LnAStef/pls2026-analysis@nextflow-conda-fix"
