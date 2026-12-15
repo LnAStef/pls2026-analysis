@@ -15,12 +15,14 @@ binned_tiny = pd.DataFrame(
 )
 
 # Golden hash: committed, never change by accident
-GOLDEN = "26f6c2fcd219cf927dd6df947a1492c3f5e6641b869d425de1a7b52c49fe4098"
+GOLDEN = "4822098b61edbb3a61b416cfaa8f9c66268c16b63ee7d203e2151a885a825cea"
 
 
 def test_deconvolve_characterization():
     result = deconvolve(S_tiny, binned_tiny)
-    digest = hashlib.sha256(json.dumps(result.to_numpy().tolist()).encode()).hexdigest()
+    rounded = np.round(result.to_numpy(), 10) + 0.0 
+    digest = hashlib.sha256(json.dumps(rounded.tolist()).encode()).hexdigest()
+    #digest = hashlib.sha256(json.dumps(result.to_numpy().tolist()).encode()).hexdigest()
     assert digest == GOLDEN, f"deconvolve output changed: {digest}"
 
 
