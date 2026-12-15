@@ -1,14 +1,17 @@
 #!/usr/bin/env nextflow
 /*
- * Programming for Life Sciences — Week 12 skeleton.
+ * Programming for Life Sciences — Week 12 pipeline (analysis track: spatial-decode).
  *
- * A three-step pipeline: make a family of datasets, analyze each one, collect the scores.
- * It is deliberately incomplete: ANALYZE calls your program, and COLLECT is yours to finish.
+ * Make (or take) a family of datasets, analyze each one at every bin size, collect the scores.
  *
- *   nextflow run main.nf -profile conda --seeds 1,2,3 --bin_sizes 8,16
- *   nextflow run main.nf -profile conda -resume         # only what changed is re-run
+ *   # datasets the simulation group already made (the usual case for an analysis group):
+ *   nextflow run main.nf -profile conda --datasets '/path/to/datasets/dataset_*' --bin_sizes 8,16
  *
- * (-profile docker instead, if you have a container runtime. Same pipeline, same results.)
+ *   # or simulate them here first (needs the simulation group's raw data, see README):
+ *   nextflow run main.nf -profile conda --seeds 1,2,3 --bin_sizes 8,16 \
+ *       --sim_raw_data /path/to/raw
+ *
+ *   nextflow run main.nf -profile conda <same options> -resume   # only what changed is re-run
  */
 
 nextflow.enable.dsl = 2
@@ -16,9 +19,13 @@ nextflow.enable.dsl = 2
 include { SIMULATE } from './modules/simulate.nf'
 include { ANALYZE  } from './modules/analyze.nf'
 
-params.seeds      = '1,2,3'
-params.bin_sizes  = '8,16'
-params.outdir     = 'results'
+params.datasets        = null                                   // glob of ready-made dataset dirs
+params.seeds           = '1,2,3'
+params.bin_sizes       = '8,16'
+params.analysis_config = "${projectDir}/config/default.yaml"
+params.sim_config      = "${projectDir}/config/simulation.yaml"
+params.sim_raw_data    = null                                   // only needed to simulate
+params.outdir          = 'results'
 
 // No params.reference: the Data Contract keeps reference/ inside every dataset directory, so
 // --data-dir already carries it. One statement about where the reference data lives, not two.
@@ -34,23 +41,47 @@ process COLLECT {
 
     script:
     """
-    # YOUR TURN: concatenate the per-run score files into one table, keeping a single header.
-    awk 'FNR == 1 && NR != 1 { next } { print }' ${score_files} > scores.csv
-    # Each input file has a header line and one row of results.
-    head -n 1 \$(ls ${score_files} | head -n 1) > scores.csv
-    for f in ${score_files}; do
-        tail -n +2 \$f >> scores.csv
+    # One header (from the first file), then every file's data rows, in a stable order so that
+    # the table is identical from run to run. Files are sorted by name; an empty file or one
+    # without a trailing newline does not break the table.
+    files=\$(ls ${score_files} | sort)
+    first=\$(echo "\$files" | head -n 1)
+    head -n 1 "\$first" > scores.csv
+    for f in \$files; do
+        if [ "\$(head -n 1 "\$f")" != "\$(head -n 1 scores.csv)" ]; then
+            echo "ERROR: \$f has a different header from \$first" >&2
+            exit 1
+        fi
+        awk 'NR > 1 && NF > 0' "\$f" >> scores.csv     # data rows; always newline-terminated
     done
     """
 }
 
 workflow {
-    // Two channels of parameter values, combined into every (seed, bin_size) pair.
-    seeds     = Channel.of(params.seeds.toString().split(',')).map { it.trim().toInteger() }
     bin_sizes = Channel.of(params.bin_sizes.toString().split(',')).map { it.trim().toInteger() }
 
-    datasets = SIMULATE(seeds)                       // one dataset per seed
-    scored   = ANALYZE(datasets.combine(bin_sizes))  // every dataset x every bin size
+    if (params.datasets) {
+        // Datasets from the simulation track: (dataset_id, dataset_dir), id from the folder name.
+        datasets = Channel
+            .fromPath(params.datasets, type: 'dir', checkIfExists: true)
+            .map { dir -> tuple(dir.name.replaceFirst(/^dataset_/, ''), dir) }
+    } else {
+        if (!params.sim_raw_data) {
+            error "Give either --datasets '<glob of dataset folders>' or --sim_raw_data <raw dir>"
+        }
+        seeds = Channel.of(params.seeds.toString().split(',')).map { it.trim().toInteger() }
+        datasets = SIMULATE(
+            seeds,
+            file(params.sim_config, checkIfExists: true),
+            file(params.sim_raw_data, type: 'dir', checkIfExists: true),
+            file("${params.sim_raw_data}/../raw_manifest.sha256", checkIfExists: true)
+        )
+    }
+
+    scored = ANALYZE(
+        datasets.combine(bin_sizes),                       // every dataset x every bin size
+        file(params.analysis_config, checkIfExists: true)
+    )
 
     COLLECT(scored.collect())
 }

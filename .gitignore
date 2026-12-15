@@ -15,7 +15,9 @@ htmlcov/
 venv/
 env/
 .conda/
-envs/
+envs/*
+!envs/analyze.yml
+!envs/simulate.yml
 
 # Notebooks
 .ipynb_checkpoints/

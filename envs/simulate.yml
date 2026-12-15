@@ -1,0 +1,17 @@
+# Environment for the SIMULATE process under -profile conda: the simulation group's package,
+# installed by pip from their repository, pinned to one commit so everyone gets the same code.
+# (Replace the hash with their release tag once they make one.)
+name: pls2026-simulate
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - pandas
+  - matplotlib
+  - scikit-learn
+  - pyyaml
+  - pip
+  - pip:
+      - "git+https://github.com/sophiepecher21-creator/pls_2026_simulation@1dc94123fdf19ae4646b87f486a8a12411f38fa2"
