@@ -194,3 +194,20 @@ Error: Process completed with exit code 1.
 - **Check:** I changed the proposed parts and then it passed the checks. (Error 1 and 2). Error 3 isn't resolved yet. 
 - **What was wrong:** See above. 
 - **Decision:** Keep the proposed changes.
+
+## Week14: 01.12.2026 - test_deconvolve failure
+
+- **Prompt (Claude):** I asked Claude to have a look at our repo and tell me why the test (CI) in pull resquest failed. 
+- **What it produced:** Claude said that the code is fine but the test hashed exact float values and that the output's last bits depend on which CPU-optimised linear algebra routines (OpenBLAS) get used, so that it depends on the CPU type (e.g. Intel AVX-512, AVX2 or AMD). He proposed to change tests/test_deconvolve.py to.
+
+# Golden hash of the output rounded to 10 decimals: committed, never change by accident
+GOLDEN = "4822098b61edbb3a61b416cfaa8f9c66268c16b63ee7d203e2151a885a825cea"
+
+def test_deconvolve_characterization():
+    result = deconvolve(S_tiny, binned_tiny)
+    rounded = np.round(result.to_numpy(), 10) + 0.0   # + 0.0 turns -0.0 into 0.0
+    digest = hashlib.sha256(json.dumps(rounded.tolist()).encode()).hexdigest()
+    assert digest == GOLDEN, f"deconvolve output changed: {digest}"
+- **Check:** The CI check then was successful. I will ask a colleague with another CPU type to re-run it. 
+- **What was wrong:** -
+- **Decision:** Keep the proposed version of test_deconvolve unless further tests speak against it. 
