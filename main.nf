@@ -83,5 +83,5 @@ workflow {
         file(params.analysis_config, checkIfExists: true)
     )
 
-    COLLECT(scored.collect())
+    COLLECT(scored.scores.collect())
 }

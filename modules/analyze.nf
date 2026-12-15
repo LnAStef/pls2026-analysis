@@ -19,7 +19,8 @@ process ANALYZE {
     path config
 
     output:
-    path "scores_${dataset_id}_bin${bin_size}.csv"
+    path "scores_${dataset_id}_bin${bin_size}.csv", emit: scores
+    path "results_overview.png", emit: figure
 
     script:
     """
