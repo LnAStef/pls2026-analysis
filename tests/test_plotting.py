@@ -2,7 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from spatial_decode.plotting import parse_bin_id, plot_results, save_figure, to_grid
+from spatial_decode.plotting import (
+    parse_bin_id,
+    plot_results,
+    save_figure,
+    to_grid,
+    truth_to_bins,
+)
 
 
 def make_tables(n=6, empty_bin=None, n_types=2):
@@ -55,8 +61,8 @@ def test_one_map_per_cell_type_and_domain_panel():
     assert titles(fig) == [
         "Type A",
         "Type B",
-        "Domains, no smoothing",
-        "Domains, smoothed over neighbouring bins",
+        "Domains: predicted, no smoothing",
+        "Domains: predicted, smoothed",
     ]
 
 
@@ -103,3 +109,80 @@ def test_more_than_ten_domains_are_rejected():
     domains["domain"] = range(len(domains))
     with pytest.raises(ValueError, match="at most 10 domains"):
         plot_results(composition, domains)
+
+
+def make_truth(n=2, side=2):
+    """Squares of an n x n bin grid; counts sparse like the real truth file."""
+    rows = [(r, c) for r in range(n * side) for c in range(n * side)]
+    coords = pd.DataFrame(
+        {
+            "square_id": [f"s{r}_{c}" for r, c in rows],
+            "array_row": [r for r, _ in rows],
+            "array_col": [c for _, c in rows],
+        }
+    )
+    # every square holds 3 A and 1 B, except bin (0,0) whose squares hold only A
+    comp = []
+    for sid, (r, c) in zip(coords["square_id"], rows, strict=True):
+        comp.append((sid, "A", 3))
+        if (r // side, c // side) != (0, 0):
+            comp.append((sid, "B", 1))
+    comp = pd.DataFrame(comp, columns=["square_id", "cell_type", "n_transcripts"])
+    domains = pd.DataFrame(
+        {
+            "square_id": coords["square_id"],
+            "domain": ["left" if c < side else "right" for _, c in rows],
+        }
+    )
+    return comp, domains, coords
+
+
+def test_truth_bins_restore_zero_fractions_for_absent_cell_types():
+    comp, domains, coords = make_truth()
+    result, _ = truth_to_bins(comp, domains, coords, bin_size_um=4, square_size_um=2)
+    b = result[(result["bin_id"] == "bin_r0_c0") & (result["cell_type"] == "B")]
+    assert b["fraction"].tolist() == [0.0]
+
+
+def test_truth_fractions_sum_counts_before_dividing():
+    comp, domains, coords = make_truth()
+    result, _ = truth_to_bins(comp, domains, coords, bin_size_um=4, square_size_um=2)
+    a = result[(result["bin_id"] == "bin_r1_c1") & (result["cell_type"] == "A")]
+    assert a["fraction"].tolist() == [0.75]
+
+
+def test_truth_fractions_sum_to_one_per_bin():
+    comp, domains, coords = make_truth()
+    result, _ = truth_to_bins(comp, domains, coords, bin_size_um=4, square_size_um=2)
+    assert np.allclose(result.groupby("bin_id")["fraction"].sum(), 1.0)
+
+
+def test_truth_domain_is_the_majority_label_of_the_squares():
+    comp, domains, coords = make_truth()
+    domains.loc[domains["square_id"] == "s0_0", "domain"] = "right"
+    _, doms = truth_to_bins(comp, domains, coords, bin_size_um=4, square_size_um=2)
+    assert doms.set_index("bin_id").loc["bin_r0_c0", "domain"] == "left"
+
+
+def test_bin_size_must_be_a_multiple_of_the_square_size():
+    comp, domains, coords = make_truth()
+    with pytest.raises(ValueError, match="multiple"):
+        truth_to_bins(comp, domains, coords, bin_size_um=5, square_size_um=2)
+
+
+def test_truth_rows_are_added_to_the_figure():
+    composition, domains = make_tables()
+    fig = plot_results(
+        composition, domains, domains, truth_composition=composition,
+        truth_domains=domains,
+    )
+    assert titles(fig) == [
+        "Truth: type A",
+        "Truth: type B",
+        "Predicted: type A",
+        "Predicted: type B",
+        "Domains: truth",
+        "Domains: predicted, no smoothing",
+        "Domains: predicted, smoothed",
+    ]
+    assert "Truth (known answer)" in texts(fig)
