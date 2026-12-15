@@ -9,7 +9,7 @@
 
 process ANALYZE {
     tag "seed=${seed} bin=${bin_size}"
-    container 'ghcr.io/lnastef/pls2026-analysis:sha-eaaa6bb'
+    container 'ghcr.io/lnastef/pls2026-analysis:sha-fd1a596'
     publishDir "${params.outdir}/runs/seed${seed}_bin${bin_size}", mode: 'copy'
 
     input:
