@@ -31,7 +31,38 @@ pip install -e .
 ```
 
 Nothing else needs installing by hand.
+## Quick start — no external data required
 
+A deterministic synthetic dataset is provided for testing the complete analysis pipeline without downloading the course reference dataset.
+
+From the repository root, with the `pls2026` environment activated:
+
+```bash
+smoke_dir=$(mktemp -d)
+
+python -m spatial_decode.smoke_data --out-dir "$smoke_dir"
+
+python scripts/run_analysis.py \
+  --config "$smoke_dir/config.yaml" \
+  --data-dir "$smoke_dir/raw/tiny_dataset" \
+  --manifest "$smoke_dir/raw_manifest.sha256" \
+  --out-dir "$smoke_dir/results"
+
+cat "$smoke_dir/results/scores.json"
+```
+
+Expected results:
+
+| Metric | Expected value |
+|---|---:|
+| RMSE | 0.0 |
+| Jensen–Shannon divergence | 0.0 |
+| ARI | 1.0 |
+| ARI unsmoothed | 1.0 |
+
+The generated dataset is deliberately simple and provides a known-answer test of the complete pipeline. These scores demonstrate functional correctness on this synthetic example, not performance on complex spatial transcriptomics datasets.
+
+For scientific benchmarking, follow the reference dataset installation instructions below.
 ## Getting the data
 
 The dataset is **not** in this repository. Use the course reference dataset: the
@@ -250,11 +281,30 @@ datasets first (simulator version pinned in `envs/simulate.yml`).
 #### Re-running
 
 Add `-resume` to any of these commands: only tasks whose inputs or code changed are re-run.
-## Verifying you got the right answer *(Week 13–14)*
+## Verifying you got the right answer
 
-<The result a correct run produces on the reference dataset — a number, or the checksums of the
-output files. Say whether agreement should be exact or to a tolerance, and why.>
+The analysis was validated on the course reference dataset using Python and Nextflow with the Conda execution profile.
 
+The configuration uses three spatial domains, a smoothing radius of two bins, ten KMeans initializations and an analysis seed of 20260101.
+
+| Metric | 8 µm bins | 16 µm bins |
+|---|---:|---:|
+| RMSE | 0.02199875 | 0.01237139 |
+| Jensen–Shannon divergence | 0.00614309 | 0.00223836 |
+| ARI, smoothed | 0.90897301 | 0.85552870 |
+| ARI, unsmoothed | 0.48225599 | 0.57378057 |
+
+Larger bins improve composition reconstruction by aggregating more transcripts, whereas finer spatial resolution can improve spatial domain recovery. Spatial smoothing substantially improves domain identification at both resolutions.
+
+The effective physical smoothing scale varies with bin size because the smoothing radius is defined in bins.
+
+Numerical results from direct Python execution and Nextflow should agree within an appropriate floating-point tolerance. Exact byte-for-byte agreement across different operating systems and numerical library versions is not guaranteed.
+
+### Nextflow caching verification
+
+The reference dataset workflow was tested using Nextflow 26.10.7 with the Conda profile.
+
+The initial execution completed two ANALYZE tasks and one COLLECT task. Repeating the identical command with `-resume` successfully reused all three completed tasks without recomputation.
 ## Citation and version *(Week 14)*
 
 <The version this README describes, and the DOI. `CITATION.cff` holds the full record.
