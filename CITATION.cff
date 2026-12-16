@@ -1,0 +1,29 @@
+# Copy to the root of your repository. GitHub reads this file and shows a "Cite this repository"
+# button; Zenodo reads it when it archives your release.
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "spatial-decode: per-bin cell-type composition from Visium HD data"   
+version: 1.0.0                    
+date-released: 2026-12-16         
+license: MIT                      
+repository-code: "https://github.com/TODO-your-group/TODO-your-repo"
+authors:
+  - given-names: Elena 
+    family-names: Neshevska
+    affiliation: "University of Basel"
+  - given-names: Catalina
+    family-names: Cremeneanu
+  - given-names: Janine
+    family-names: Waldvogel
+  - given-names: Christian
+    family-names: Heinzmann
+  - given-names: Vera
+    family-names: Müller
+keywords:
+  - spatial transcriptomics
+  - deconvolution
+# Zenodo fills this in for you after the first archive; paste it back here afterwards.
+# In this course the deposit is on sandbox.zenodo.org, so the prefix is 10.5072 and the record is
+# a practice one — say so in the README rather than implying a real archive.
+# doi: 10.5072/zenodo.XXXXXXX
