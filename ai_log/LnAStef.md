@@ -109,3 +109,44 @@
 - **Decision:** accepted; the PNG goes to results/, which is not committed
 
 ---
+
+## 2026-12-15 — results figure: ground truth next to the predictions
+
+- **Prompt / question:** "show the ground truth in the figure so the predictions
+  can be compared with it"
+- **What it produced:** plotting.py now draws a truth row above the predicted rows
+  (truth_to_bins turns the per-square counts into the same bins as the
+  predictions, with the same colours for the same domains); cli.py passes the
+  truth tables to the plot; two new tests
+- **How I checked it:** 92 tests pass; looked at the figure on the reference
+  dataset and on a simulation-group dataset, at 8 and 16 um
+
+---
+
+## 2026-12-15 — Nextflow: publish the figure, pin the environment, README
+
+- **Prompt / question:** "I want the figure in the results folder, the analyze
+  environment should use my figure code, and the README should say how to run it"
+- **What it produced:** ANALYZE declares results_overview.png as an output (it
+  is published to results/runs/<dataset>_bin<size>/); COLLECT takes only the
+  scores; envs/analyze.yml installs spatial-decode from commit f6e0a54 instead
+  of a branch; a "Run with Nextflow" README section (reference dataset, a
+  simulation-group dataset, `-resume`)
+- **How I checked it:** ran every README command from a clean clone (reference
+  dataset, simulation dataset, `-resume` shows all tasks cached); the scores are
+  identical to the earlier runs and the hash-pinned environment builds in about
+  a minute
+- **What was wrong:**
+  1. the AI said ANALYZE would re-run after an output was added; it stayed cached,
+     because `-resume` does not hash output declarations
+  2. pinning to a branch or to `main` does not rebuild the conda environment, since
+     Nextflow caches it by the text of the env file; a commit hash does
+  3. the first README had a copy step that edited the config, a new config file
+     and the home folder in the commands; I removed them and used a temporary
+     file in /tmp and a named variable instead
+  4. the Docker profile was read but not run (no Docker on my Mac); the AI found
+     three likely problems (the image's ENTRYPOINT collides with Nextflow's
+     command, `spatial-decode` is not on the PATH in the image, and the image tag
+     is older than the code), so Docker is left out of the README
+- **Decision:** accepted for conda; Docker goes into a separate follow-up PR, not
+  made untested

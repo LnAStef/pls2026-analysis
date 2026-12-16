@@ -197,7 +197,59 @@ Tests requiring the full reference dataset are explicitly skipped when it is una
 <nextflow run main.nf -profile conda ...>      # conda: no container runtime needed
 <nextflow run main.nf -profile docker ...>     # docker: what CI uses, if the reader has it
 ```
+### Run with Nextflow
 
+The pipeline is `simulate → analyze → collect`. `ANALYZE` runs `spatial-decode` for every dataset
+and bin size, `COLLECT` stacks the scores into one table.
+
+Install Nextflow in its own conda environment and activate it:
+
+```
+conda create -n nextflow -c bioconda nextflow
+conda activate nextflow
+```
+
+Run all commands from the repository root. No container runtime is needed: with `-profile conda`
+each step builds its environment from `envs/` on the first run (a few minutes).
+
+#### Reference dataset
+
+Needs `data/raw/reference_dataset/` (see "Getting the data"):
+
+```
+nextflow run main.nf -profile conda \
+    --datasets data/raw/reference_dataset/dataset \
+    --bin_sizes 8,16 \
+&& open results/runs/*/results_overview.png
+```
+
+(`open` is the macOS command; on Linux use `xdg-open`.) Scores are in `results/scores.csv`; each run
+folder `results/runs/<dataset>_bin<size>/` also holds the figure comparing truth and prediction.
+
+#### A dataset received from the simulation group
+
+Set the path to the dataset folder (the one with `metadata.json`). Their datasets have 2 domains,
+the reference dataset has 3, so use a temporary config copy:
+
+```
+SIM_DATASET=/path/to/simulation_dataset
+sed 's/^n_domains:.*/n_domains: 2/' config/default.yaml > /tmp/sim_config.yaml
+nextflow run main.nf -profile conda \
+    --datasets "$SIM_DATASET" \
+    --bin_sizes 8,16 \
+    --analysis_config /tmp/sim_config.yaml \
+    --outdir results_sim \
+&& open results_sim/runs/*/results_overview.png
+```
+
+#### Optional: generate the datasets in the pipeline
+
+`--seeds 1,2,3 --sim_raw_data <data/raw of the simulation repository>` makes `SIMULATE` create the
+datasets first (simulator version pinned in `envs/simulate.yml`).
+
+#### Re-running
+
+Add `-resume` to any of these commands: only tasks whose inputs or code changed are re-run.
 ## Verifying you got the right answer *(Week 13–14)*
 
 <The result a correct run produces on the reference dataset — a number, or the checksums of the

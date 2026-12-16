@@ -24,4 +24,5 @@ dependencies:
   - pyyaml
   - pip
   - pip:
-      - "git+https://github.com/LnAStef/pls2026-analysis@nextflow-conda-fix"
+      # f6e0a54: show ground truth next to predictions in the results figure
+      - "git+https://github.com/LnAStef/pls2026-analysis@f6e0a5407c44786a05e39249204bdffce89dc124"

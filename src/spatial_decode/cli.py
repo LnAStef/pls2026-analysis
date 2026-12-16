@@ -31,7 +31,7 @@ import pandas as pd
 
 from spatial_decode.config import load_config
 from spatial_decode.pipeline import run_analysis
-from spatial_decode.plotting import plot_results, save_figure
+from spatial_decode.plotting import plot_results, save_figure, truth_to_bins
 from spatial_decode.provenance import require_clean_manifest, stamp
 from spatial_decode.scoring import score, score_domains
 
@@ -213,12 +213,22 @@ def main(argv=None):
         json.dumps(run_metadata, indent=2, default=str) + "\n"
     )
 
+    truth_dir = dataset_dir / "ground_truth"
+    truth_composition, truth_domains = truth_to_bins(
+        pd.read_csv(truth_dir / "composition.csv"),
+        pd.read_csv(truth_dir / "domains.csv"),
+        pd.read_csv(dataset_dir / "coordinates.csv"),
+        config["bin_size_um"],
+        metadata["square_size_um"],
+    )
     figure = plot_results(
         result["predicted_composition"],
         result["predicted_domains"],
         result["predicted_domains_unsmoothed"],
         scores,
         bin_size_um=config["bin_size_um"],
+        truth_composition=truth_composition,
+        truth_domains=truth_domains,
     )
     save_figure(figure, out_dir / "results_overview.png")
 
