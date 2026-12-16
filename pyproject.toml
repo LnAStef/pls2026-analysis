@@ -32,14 +32,13 @@ dependencies = [
   "pyyaml",
  "pytest",
  "ruff",
-  "jupyterlab"
-]
+  "jupyterlab"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4", "ruff>=0.5"]
 
 [project.urls]
-Repository = "https://github.com/LnAStef/pls2026-analysiso"
+Repository = "https://github.com/LnAStef/pls2026-analysis"
 
 # The command line from Week 10, installed as a real command:
 python scripts/run_analysis.py --config config/default.yaml --data-dir data/raw/reference_dataset/dataset --out-dir results
