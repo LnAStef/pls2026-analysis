@@ -1,0 +1,46 @@
+# Copy to .github/workflows/release.yml.
+#
+# Runs when you push a tag like v1.0.0: checks that the version numbers agree, runs the suite one
+# last time, and builds the installable package. Zenodo picks the release up on its own once you
+# have switched the repository on there.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          environment-file: environment.yml
+          activate-environment: pls2026
+          auto-activate: false
+
+      - name: The three versions must agree
+        shell: bash -el {0}
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PY=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          CFF=$(python -c "import yaml;print(yaml.safe_load(open('CITATION.cff'))['version'])")
+          echo "tag=$TAG  pyproject=$PY  CITATION.cff=$CFF"
+          test "$TAG" = "$PY" && test "$TAG" = "$CFF"
+
+      - name: Tests
+        shell: bash -el {0}
+        run: |
+          pip install -e .
+          pytest -q
+
+      - name: It installs, and the command exists
+        shell: bash -el {0}
+        run: |
+          pip install .
+          spatial-decode --help        # TODO: your command name from pyproject.toml
