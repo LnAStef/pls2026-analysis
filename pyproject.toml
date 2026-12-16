@@ -24,14 +24,15 @@ keywords = ["spatial transcriptomics", "deconvolution", "teaching"]
 # What your code imports. Not your development tools — those go below.
 dependencies = [
     "numpy",
-  "scipy",
-  "pandas",
-  "matplotlib",
-  "scikit-learn",
-  "pyyaml",
- "pytest",
- "ruff",
-  "jupyterlab"]
+    "scipy",
+    "pandas",
+    "matplotlib",
+    "scikit-learn",
+    "pyyaml",
+    "pytest",
+    "ruff",
+    "jupyterlab",
+  ]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4", "ruff>=0.5"]
@@ -39,7 +40,6 @@ dev = ["pytest>=7.4", "ruff>=0.5"]
 [project.urls]
 Repository = "https://github.com/LnAStef/pls2026-analysis"
 
-# The command line from Week 10, installed as a real command:
 [project.scripts]
 spatial_decode = "spatial_decode.cli:main"   
 [tool.setuptools.packages.find]
