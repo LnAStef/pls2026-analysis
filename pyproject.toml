@@ -41,7 +41,7 @@ dev = ["pytest>=7.4", "ruff>=0.5"]
 Repository = "https://github.com/LnAStef/pls2026-analysis"
 
 [project.scripts]
-spatial_decode = "spatial_decode.cli:main"   
+spatial_decode = "spatial_decode.cli:main/src"   
 [tool.setuptools.packages.find]
 where = ["src"]
 
